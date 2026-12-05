@@ -46,5 +46,16 @@ O projeto foi estruturado seguindo rigorosamente o padrão arquitetural **Entity
 # Instalar dependências
 npm install
 
+---
+
 # Iniciar servidor local
 npm run dev
+
+# Gerar build de produção
+npm run build
+
+# Sincronizar arquivos e plugins nativos com o projeto Android
+npx cap sync android
+
+# Abrir no Android Studio para gerar o APK (Build > Build Bundle(s) / APK(s) > Build APK(s))
+npx cap open android
