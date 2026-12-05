@@ -45,9 +45,12 @@ O projeto foi estruturado seguindo rigorosamente o padrão arquitetural **Entity
 ```bash
 # Instalar dependências
 npm install
+```
 
 ---
 
+### 3. Gerar Build e Sincronizar com Android (Capacitor)
+```bash
 # Iniciar servidor local
 npm run dev
 
