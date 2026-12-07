@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
+import { C_BloqueioNotificacao } from '../controls/C_BloqueioNotificacao';
 
-function calcularProximoDisparo(horarioStr) {
+function calcularProximoDisparo(horarioStr, fimBloqueioSuplementoMs = null) {
   if (!horarioStr || !horarioStr.includes(':')) return null;
   const [h, m] = horarioStr.split(':').map(Number);
   const agora = new Date();
@@ -15,13 +16,21 @@ function calcularProximoDisparo(horarioStr) {
     0,
     0
   );
+
   if (alvo.getTime() <= agora.getTime()) {
     alvo.setDate(alvo.getDate() + 1);
   }
+
+  // RF09: se o disparo cair dentro da janela de 2h pós-refeição, aguarda o término da janela
+  if (fimBloqueioSuplementoMs && alvo.getTime() < fimBloqueioSuplementoMs) {
+    return new Date(fimBloqueioSuplementoMs);
+  }
+
   return alvo;
 }
 
 export function F_NotificadorLocal({
+  usuarioId,
   janelaBloqueio,
   suplementos = [],
   intervaloAguaMin = 15,
@@ -34,7 +43,7 @@ export function F_NotificadorLocal({
       if (!Capacitor.isNativePlatform()) return;
 
       const BASE_ID_AGUA = 2000;
-      const QTD_CICLOS_CONTINUOS = 32; // 32 x 15 min = 8h de assistência contínua
+      const QTD_CICLOS_CONTINUOS = 32;
 
       try {
         const perm = await LocalNotifications.checkPermissions();
@@ -43,14 +52,19 @@ export function F_NotificadorLocal({
           (await LocalNotifications.requestPermissions()).display === 'granted';
         if (!concedida || cancelado) return;
 
-        // 1. Limpa a fila anterior de lembretes de hidratação
+        const statusJanela =
+          janelaBloqueio ||
+          (usuarioId
+            ? C_BloqueioNotificacao.verificarJanelaBloqueioAtiva(usuarioId)
+            : { hidratacaoAtiva: false, suplementacaoAtiva: false });
+
+        // 1. Limpa filas anteriores
         const idsAguaCancelar = Array.from(
           { length: QTD_CICLOS_CONTINUOS },
           (_, i) => ({ id: BASE_ID_AGUA + i + 1 })
         );
         await LocalNotifications.cancel({ notifications: idsAguaCancelar });
 
-        // 2. Limpa notificações anteriores de suplementos
         const idsSuplementosCancelar = suplementos.map((s) => ({
           id: 3000 + Number(s.id),
         }));
@@ -63,13 +77,13 @@ export function F_NotificadorLocal({
         if (cancelado) return;
 
         const notificacoesParaAgendar = [];
-        const baseTempoMs = Date.now();
+        const agoraMs = Date.now();
         const passoMs = Number(intervaloAguaMin) * 60 * 1000;
 
-        // 3. Se não houver bloqueio pós-refeição (RN03), agenda fila contínua a cada 15 min
-        if (!janelaBloqueio?.ativa) {
+        // 2. Hidratação: bloqueada apenas por 30 min (RN03)
+        if (!statusJanela?.hidratacaoAtiva) {
           for (let i = 1; i <= QTD_CICLOS_CONTINUOS; i++) {
-            const disparoAgua = new Date(baseTempoMs + i * passoMs);
+            const disparoAgua = new Date(agoraMs + i * passoMs);
             notificacoesParaAgendar.push({
               id: BASE_ID_AGUA + i,
               title: 'BariCare • Hora de hidratar',
@@ -83,13 +97,19 @@ export function F_NotificadorLocal({
           }
         }
 
-        // 4. Agenda notificações de suplementos pendentes e não bloqueados
-        suplementos.forEach((sup) => {
-          const bloqueado = sup.status === 'BLOQUEADO' || janelaBloqueio?.ativa;
-          const tomado = sup.status === 'TOMADO';
+        // 3. Suplementação: bloqueada por 2h / 120 min (RF09)
+        const fimBloqueioSupMs =
+          statusJanela?.suplementacaoAtiva && statusJanela?.fim
+            ? new Date(statusJanela.fim).getTime()
+            : null;
 
-          if (!bloqueado && !tomado) {
-            const disparoSup = calcularProximoDisparo(sup.horarioAgendado);
+        suplementos.forEach((sup) => {
+          const tomado = sup.status === 'TOMADO';
+          if (!tomado) {
+            const disparoSup = calcularProximoDisparo(
+              sup.horarioAgendado,
+              fimBloqueioSupMs
+            );
             if (disparoSup) {
               notificacoesParaAgendar.push({
                 id: 3000 + Number(sup.id),
@@ -118,7 +138,10 @@ export function F_NotificadorLocal({
       cancelado = true;
     };
   }, [
-    janelaBloqueio?.ativa,
+    usuarioId,
+    janelaBloqueio?.hidratacaoAtiva,
+    janelaBloqueio?.suplementacaoAtiva,
+    janelaBloqueio?.fim,
     JSON.stringify(suplementos),
     intervaloAguaMin,
     doseGoleSugeridaMl,

@@ -20,17 +20,21 @@ export class E_Refeicao {
     this.id = res.lastInsertRowid;
   }
 
-  // SD03: calcularJanelaBloqueio() : void (30 min pós-refeição - RN03)
-  calcularJanelaBloqueio() {
-    const refTime = new Date(this.registradoEm);
-    const fimJanela = new Date(refTime.getTime() + 30 * 60000);
+  // SD03 / RF09 / RN03: calcula janela pós-refeição (padrão 30 min hidratação / 120 min suplementação)
+  calcularJanelaBloqueio(duracaoMin = 30) {
+    const baseDate = this.registradoEm ? new Date(this.registradoEm) : new Date();
+    const inicio = new Date(baseDate.getTime());
+    const fim = new Date(baseDate.getTime() + Number(duracaoMin) * 60 * 1000);
+
+    const formatarHora = (data) =>
+      data.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
     return {
-      inicio: refTime,
-      fim: fimJanela,
-      fimFormatado: fimJanela.toLocaleTimeString([], {
-        hour: '2-digit',
-        minute: '2-digit',
-      }),
+      inicio,
+      fim,
+      inicioFormatado: formatarHora(inicio),
+      fimFormatado: formatarHora(fim),
+      duracaoMin: Number(duracaoMin),
     };
   }
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Droplets, Plus } from 'lucide-react';
+import { Clock, Droplets, Plus } from 'lucide-react';
 
 export function F_Hidratacao({
   totalHidratacaoHojeMl,
@@ -8,12 +8,16 @@ export function F_Hidratacao({
   percentualHidratacao,
   doseGoleSugeridaMl,
   sexoBiologico,
+  janelaBloqueio,
   onSalvarGole,
 }) {
   const raio = 42;
   const circunferencia = 2 * Math.PI * raio;
   const deslocamento =
     circunferencia - (percentualHidratacao / 100) * circunferencia;
+
+  const bloqueioAguaAtivo = Boolean(janelaBloqueio?.hidratacaoAtiva);
+  const fimAgua = janelaBloqueio?.fimHidratacao;
 
   return (
     <div className="mp-card">
@@ -26,6 +30,23 @@ export function F_Hidratacao({
           {sexoBiologico === 'MASCULINO' ? 'Fator 1,1x' : 'Protocolo base'}
         </span>
       </div>
+
+      {bloqueioAguaAtivo && fimAgua && (
+        <div
+          className="status-banner status-banner-warn"
+          style={{ marginBottom: '12px' }}
+        >
+          <Clock size={16} color="#b45309" />
+          <div>
+            <strong className="status-banner-title">
+              Pausa hídrica pós-refeição (30 min) até {fimAgua} (RN03)
+            </strong>
+            <p className="status-banner-sub">
+              Evite ingerir líquidos imediatamente após comer; lembretes retomam após esse horário.
+            </p>
+          </div>
+        </div>
+      )}
 
       <div className="hydration-body">
         <div className="ring-wrapper">

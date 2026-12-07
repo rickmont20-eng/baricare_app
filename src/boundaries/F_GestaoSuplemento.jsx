@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Lock, PlusCircle } from 'lucide-react';
+import { CheckCircle2, Clock, Lock, PlusCircle } from 'lucide-react';
 
 export function F_GestaoSuplemento({
   suplementos,
+  janelaBloqueio,
   onSalvarSuplemento,
   onAlternarStatus,
 }) {
   const [nome, setNome] = useState('');
   const [nutriente, setNutriente] = useState('CALCIO');
   const [horarioAgendado, setHorarioAgendado] = useState('14:30');
+
+  const janelaSupAtiva = Boolean(janelaBloqueio?.suplementacaoAtiva);
+  const fimSup = janelaBloqueio?.fimSuplementacao || janelaBloqueio?.ateFormatado;
 
   function handleSubmit(e) {
     e.preventDefault();
@@ -23,6 +27,20 @@ export function F_GestaoSuplemento({
 
   return (
     <div className="screen-stack">
+      {janelaSupAtiva && fimSup && (
+        <div className="status-banner status-banner-warn">
+          <Clock size={18} color="#b45309" />
+          <div>
+            <strong className="status-banner-title">
+              Janela de bloqueio pós-refeição (2h) até {fimSup} (RF09)
+            </strong>
+            <p className="status-banner-sub">
+              Suplementos pendentes nesse intervalo são bloqueados ou reagendados automaticamente.
+            </p>
+          </div>
+        </div>
+      )}
+
       <form onSubmit={handleSubmit} className="mp-card form-stack">
         <div className="hydration-title-wrap">
           <PlusCircle size={17} color="#1d6f8a" />

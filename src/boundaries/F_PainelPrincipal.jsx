@@ -35,6 +35,11 @@ export function F_PainelPrincipal({
   const saudacao =
     horaAtual < 12 ? 'Bom dia' : horaAtual < 18 ? 'Boa tarde' : 'Boa noite';
 
+  const bloqueioSupAtivo = Boolean(janelaBloqueio?.suplementacaoAtiva);
+  const bloqueioAguaAtivo = Boolean(janelaBloqueio?.hidratacaoAtiva);
+  const fimSup = janelaBloqueio?.fimSuplementacao || janelaBloqueio?.ateFormatado;
+  const fimAgua = janelaBloqueio?.fimHidratacao;
+
   return (
     <div className="screen-stack">
       <div className="greeting-row">
@@ -85,6 +90,7 @@ export function F_PainelPrincipal({
         percentualHidratacao={percentualHidratacao}
         doseGoleSugeridaMl={doseGoleSugeridaMl}
         sexoBiologico={usuario.sexoBiologico}
+        janelaBloqueio={janelaBloqueio}
         onSalvarGole={onSalvarGole}
       />
 
@@ -117,20 +123,23 @@ export function F_PainelPrincipal({
 
       <div
         className={`status-banner ${
-          janelaBloqueio?.ativa ? 'status-banner-warn' : 'status-banner-ok'
+          bloqueioSupAtivo ? 'status-banner-warn' : 'status-banner-ok'
         }`}
       >
         <CheckCircle2
           size={18}
-          color={janelaBloqueio?.ativa ? '#b45309' : '#15803d'}
+          color={bloqueioSupAtivo ? '#b45309' : '#15803d'}
         />
         <div>
           <strong className="status-banner-title">
-            {janelaBloqueio?.ativa
-              ? `Janela de bloqueio ativa até ${janelaBloqueio.ateFormatado} (RN03)`
-              : 'Suplementação liberada fora da janela pós-refeição'}
+            {bloqueioSupAtivo
+              ? `Janela de suplementação bloqueada por 2h até ${fimSup} (RF09)`
+              : 'Suplementação liberada fora da janela pós-refeição (2h)'}
           </strong>
           <p className="status-banner-sub">
+            {bloqueioAguaAtivo && fimAgua
+              ? `Hidratação pausada por 30 min até ${fimAgua} (RN03) • `
+              : ''}
             Respeite o intervalo em relação às refeições e ao cálcio/ferro.
           </p>
         </div>
@@ -138,6 +147,7 @@ export function F_PainelPrincipal({
 
       <F_GestaoSuplemento
         suplementos={suplementos}
+        janelaBloqueio={janelaBloqueio}
         onSalvarSuplemento={onSalvarSuplemento}
         onAlternarStatus={onAlternarSuplemento}
       />
